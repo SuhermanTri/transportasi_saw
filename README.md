@@ -1,58 +1,87 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistem Manajemen Transportasi Kantor Berbasis Web (AHP-SAW)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web untuk menentukan prioritas dan menjadwalkan permintaan kendaraan operasional kantor. Bobot kriteria (jabatan, urgensi, dan gage kendaraan) dihitung dengan **Analytical Hierarchy Process (AHP)**, sedangkan nilai preferensi dan peringkat setiap permintaan dihitung dengan **Simple Additive Weighting (SAW)**. Peringkat dipakai sebagai antrean alokasi kendaraan dengan memperhatikan aturan ganjil genap, bentrok jadwal, kapasitas kendaraan, dan ketersediaan driver.
 
-## About Laravel
+Dibuat sebagai luaran Tugas Akhir — Tri Suherman (411222023), Program Studi Teknik Informatika, Universitas Dian Nusantara.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Aktor
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Peran | Fungsi utama |
+|---|---|
+| User | Mengajukan, membatalkan, dan menjadwalkan ulang permintaan; memberi penilaian driver |
+| Dispatcher | Mengelola kendaraan, user, dan kriteria AHP; melihat peringkat SAW; menyetujui, menolak, mengubah prioritas, mengalihkan kendaraan; mengunduh laporan |
+| Driver | Melihat jadwal, menekan Mulai Perjalanan dan Selesai, mengatur status ketersediaan |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Kebutuhan Sistem
 
-## Learning Laravel
+- PHP 8.3 atau lebih baru (dikembangkan dengan PHP 8.4)
+- Composer 2
+- MySQL 8 atau MariaDB 10.6+
+- Laravel 13 (terpasang otomatis lewat Composer)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalasi
 
 ```bash
-composer require laravel/boost --dev
+# 1. Pasang dependensi
+composer install
 
-php artisan boost:install
+# 2. Salin konfigurasi lalu sesuaikan DB_DATABASE, DB_USERNAME, DB_PASSWORD
+cp .env.example .env
+
+# 3. Buat application key
+php artisan key:generate
+
+# 4. Buat database kosong bernama transportasi_saw di MySQL, lalu jalankan migrasi dan seeder
+php artisan migrate --seed
+
+# 5. Hubungkan folder penyimpanan foto profil
+php artisan storage:link
+
+# 6. Jalankan aplikasi
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Buka `http://localhost:8000`.
 
-## Contributing
+### Penjadwal otomatis
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Perintah `jadwal:reset-status` berjalan setiap menit untuk menutup jadwal kedaluwarsa, membuka kunci kendaraan, menyinkronkan merit driver, dan memproses ulang antrean. Jalankan di terminal terpisah:
 
-## Code of Conduct
+```bash
+php artisan schedule:work
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Akun Default (Seeder)
 
-## Security Vulnerabilities
+| Username | Peran | Jabatan |
+|---|---|---|
+| admin | Dispatcher | Dispatcher |
+| budi | User | Staff |
+| siti | User | Supervisor |
+| anton | Driver | Driver |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Password semua akun: `123456`.
 
-## License
+> **Catatan:** akun dan password di atas hanya untuk pengujian di lingkungan lokal. Ganti password sebelum aplikasi dipakai di lingkungan nyata.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Seeder hanya menyediakan data awal (3 kendaraan, 4 akun, 3 permintaan, kriteria, dan matriks perbandingan bawaan). Data uji Black Box Testing pada laporan Tugas Akhir (10 akun, 5 kendaraan, dan permintaan uji) dimasukkan melalui antarmuka aplikasi.
+
+## Struktur Logika Utama
+
+| Berkas | Fungsi |
+|---|---|
+| `app/Services/AhpService.php` | Menghitung bobot kriteria, λmaks, CI, dan CR (Random Index n = 3 adalah 0,58) |
+| `app/Services/SawService.php` | Menghitung nilai preferensi dan peringkat setiap permintaan |
+| `app/Services/GageService.php` | Aturan ganjil genap (06.00–10.00 dan 16.00–21.00) dan skor gage |
+| `app/Services/VehicleScheduleService.php` | Validasi bentrok jadwal, kendaraan terkunci, kapasitas, dan driver |
+| `app/Services/ApprovalService.php` | Persetujuan, penolakan, reschedule, pengalihan kendaraan, dan antrean alokasi |
+| `app/Services/DriverMeritService.php` | Merit driver = 100 − 10 × jumlah perjalanan 7 hari terakhir |
+| `app/Services/ProfilService.php` | Foto profil, nomor HP, dan ganti password |
+| `app/Console/Commands/ResetStatusJadwal.php` | Perintah terjadwal `jadwal:reset-status` |
+
+Matriks perbandingan bawaan (3; 5; 3) menghasilkan bobot jabatan 0,6333, urgensi 0,2605, dan gage 0,1062 dengan CR 0,0477.
+
+## Catatan
+
+- Belum ada pengujian unit otomatis; pengujian dilakukan dengan Black Box Testing dan pembandingan perhitungan manual.
+- File `.env` tidak disertakan di repositori. Gunakan `.env.example` sebagai acuan.
