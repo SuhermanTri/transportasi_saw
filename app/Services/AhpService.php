@@ -4,12 +4,21 @@ namespace App\Services;
 
 use App\Models\Kriteria;
 use App\Models\PerbandinganKriteria;
+use Illuminate\Support\Facades\DB;
 
 class AhpService
 {
+    /** Batas Consistency Ratio: bobot hanya boleh disimpan bila CR ≤ 0,10. */
+    public const BATAS_CR = 0.1;
+
     // Random Index values (Saaty), indeks 0 = n=1 ... indeks 9 = n=10
     private array $ri = [0, 0, 0.58, 0.90, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49];
 
+    /**
+     * Hitung bobot, λmaks, CI, dan CR dari matriks perbandingan.
+     * Hanya menghitung (pratinjau) — TIDAK menyimpan bobot.
+     * Penyimpanan dilakukan lewat simpanBobot() setelah CR diperiksa.
+     */
     public function hitung(): array
     {
         $kriteria   = Kriteria::orderBy('id_kriteria')->get();
@@ -60,11 +69,6 @@ class AhpService
         $ri = $this->ri[$n - 1] ?? 1.49;
         $cr = $ri > 0 ? $ci / $ri : 0;
 
-        // Save weights to kriteria table
-        foreach ($ids as $idx => $id) {
-            Kriteria::where('id_kriteria', $id)->update(['bobot' => $priority[$idx]]);
-        }
-
         return [
             'kriteria'   => $kriteria,
             'n'          => $n,
@@ -76,9 +80,29 @@ class AhpService
             'ci'         => $ci,
             'ri'         => $ri,
             'cr'         => $cr,
-            'consistent' => $cr <= 0.1,
+            'consistent' => $cr <= self::BATAS_CR,
             'ids'        => $ids,
         ];
+    }
+
+    /**
+     * Simpan bobot ke kriteria.bobot HANYA jika matriks konsisten (CR ≤ 0,10).
+     * Matriks dengan CR > 0,10 ditolak: bobot lama tetap berlaku.
+     * Mengembalikan true bila bobot disimpan, false bila ditolak.
+     */
+    public function simpanBobot(array $hasil): bool
+    {
+        if (! $hasil['consistent'] || $hasil['n'] < 2) {
+            return false;
+        }
+
+        DB::transaction(function () use ($hasil) {
+            foreach ($hasil['ids'] as $idx => $id) {
+                Kriteria::where('id_kriteria', $id)->update(['bobot' => $hasil['priority'][$idx]]);
+            }
+        });
+
+        return true;
     }
 
     private function buildMatrix(array $ids, int $n): array

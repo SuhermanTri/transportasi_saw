@@ -38,6 +38,17 @@ class AhpController extends Controller
             ['nilai' => $request->nilai]
         );
 
+        // Nilai perbandingan boleh diubah satu per satu, tetapi bobot yang dipakai SAW
+        // baru berubah setelah "Hitung Bobot AHP" dan hanya bila CR ≤ 0,10.
+        $pratinjau = $this->ahp->hitung();
+        if (! $pratinjau['consistent']) {
+            return redirect()->route('admin.ahp.index')->with('warning', sprintf(
+                'Perbandingan disimpan, tetapi matriks saat ini tidak konsisten (CR = %s > 0,10). '
+                . 'Bobot belum berubah; perbaiki nilai perbandingan sebelum menghitung bobot.',
+                number_format($pratinjau['cr'], 4, ',', '.')
+            ));
+        }
+
         return redirect()->route('admin.ahp.index')
             ->with('success', 'Perbandingan kriteria berhasil disimpan.');
     }
@@ -70,12 +81,21 @@ class AhpController extends Controller
 
     public function hitung()
     {
-        $this->ahp->hitung();
+        $hasil = $this->ahp->hitung();
+        $cr    = number_format($hasil['cr'], 4, ',', '.');
+
+        // Matriks dengan CR > 0,10 ditolak: bobot tidak disimpan, bobot lama tetap berlaku
+        if (! $this->ahp->simpanBobot($hasil)) {
+            return redirect()->route('admin.ahp.index')->with('error',
+                "Matriks perbandingan tidak konsisten (CR = {$cr} > 0,10). Bobot TIDAK disimpan; "
+                . 'bobot yang berlaku masih hasil matriks konsisten terakhir. Perbaiki nilai perbandingan lalu hitung ulang.'
+            );
+        }
 
         // Bobot berubah → perbarui nilai preferensi & ranking permintaan
         app(\App\Services\SawService::class)->hitungUlang();
 
         return redirect()->route('admin.ahp.index')
-            ->with('success', 'Bobot AHP berhasil dihitung dan disimpan.');
+            ->with('success', "Bobot AHP berhasil dihitung dan disimpan (CR = {$cr} ≤ 0,10).");
     }
 }

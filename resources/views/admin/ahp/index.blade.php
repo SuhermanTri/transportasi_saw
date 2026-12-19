@@ -230,6 +230,13 @@
                     </div>
                 </div>
             </div>
+            @unless($hasil['consistent'])
+            <div class="alert alert-danger mt-3 mb-0 small">
+                <i class="bi bi-x-octagon me-1"></i>
+                CR melebihi 0,10 sehingga bobot di atas hanya pratinjau dan <strong>tidak akan disimpan</strong>.
+                Bobot yang dipakai SAW tetap bobot terakhir pada daftar kriteria. Perbaiki nilai perbandingan terlebih dahulu.
+            </div>
+            @endunless
         </div>
     </div>
     @endif

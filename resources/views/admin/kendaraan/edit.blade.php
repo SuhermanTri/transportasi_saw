@@ -98,12 +98,12 @@
                 <div class="col-md-4">
                     <label class="form-label">Jam Mulai Operasional</label>
                     <input type="time" name="jam_mulai_operasional" class="form-control"
-                           value="{{ old('jam_mulai_operasional', $kendaraan->jam_mulai_operasional) }}">
+                          value="{{ old('jam_mulai_operasional', substr($kendaraan->jam_mulai_operasional ?? '', 0, 5)) }}">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Jam Selesai Operasional</label>
                     <input type="time" name="jam_selesai_operasional" class="form-control"
-                           value="{{ old('jam_selesai_operasional', $kendaraan->jam_selesai_operasional) }}">
+                           value="{{ old('jam_selesai_operasional', substr($kendaraan->jam_selesai_operasional ?? '', 0, 5)) }}">
                 </div>
             </div>
             <hr>

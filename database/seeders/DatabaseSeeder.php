@@ -16,5 +16,10 @@ class DatabaseSeeder extends Seeder
             PerbandinganKriteriaSeeder::class,
             PermintaanSeeder::class,
         ]);
+
+        // Bobot awal dari matriks bawaan (3; 5; 3), disimpan hanya bila CR ≤ 0,10
+        $ahp = app(\App\Services\AhpService::class);
+        $ahp->simpanBobot($ahp->hitung());
+        app(\App\Services\SawService::class)->hitungUlang();
     }
 }
