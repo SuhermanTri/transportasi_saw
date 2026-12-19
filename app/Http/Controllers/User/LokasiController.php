@@ -29,6 +29,27 @@ class LokasiController extends Controller
     /** Photon gagal → dilewati selama ini (detik) agar user tidak menunggu timeout berulang. */
     private const JEDA_PHOTON_GAGAL = 600;
 
+        /** Tujuan tetap kantor — selalu muncul walau peta online tidak dapat dihubungi. */
+    private const TUJUAN_TETAP = [
+        'Sopo Del Tower, Jl. Mega Kuningan Barat III, Kuningan Timur, Setiabudi, Jakarta Selatan',
+        'Kantor Pusat Pertamina, Jl. Medan Merdeka Timur, Gambir, Jakarta Pusat',
+        'Gedung Patra Jasa, Jl. Gatot Subroto, Kuningan, Jakarta Selatan',
+        'RS Pertamina Jaya, Cempaka Putih, Jakarta Pusat',
+        'Bandara Soekarno-Hatta, Tangerang, Banten',
+        'Kilang Tuban (via Bandara Soekarno-Hatta)',
+        'PT Mitra Energi, Cikarang, Bekasi',
+        'Kantor Wilayah Jakarta Utara',
+    ];
+
+    /** @return string[] */
+    private function cariTetap(string $q): array
+    {
+        $kata = mb_strtolower(str_replace(' ', '', $q));
+        return collect(self::TUJUAN_TETAP)
+            ->filter(fn($t) => str_contains(mb_strtolower(str_replace(' ', '', $t)), $kata))
+            ->values()->all();
+    }
+
     public function cari(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
@@ -38,7 +59,7 @@ class LokasiController extends Controller
         $q = mb_substr($q, 0, 100);
 
         // 1. Riwayat tujuan di database — selalu tersedia, tanpa internet
-        $lokal = $this->cariRiwayat($q);
+                $lokal = array_merge($this->cariTetap($q), $this->cariRiwayat($q));
 
         // 2. Peta online (Photon → cadangan Nominatim), di-cache 1 hari per kata kunci
         $online = [];
